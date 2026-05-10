@@ -589,20 +589,21 @@
       .map(b => ({ name: b.name, amount: -b.balance }))
       .sort((a, b) => b.amount - a.amount);
     const creditors = balances.filter(b => b.balance > 0)
-      .map(b => ({ name: b.name, amount: b.amount }))
+      .map(b => ({ name: b.name, amount: b.balance }))
       .sort((a, b) => b.amount - a.amount);
 
     const transfers = [];
     let i = 0, j = 0;
+    let safety = 0; // защита от бесконечного цикла на случай некорректных данных
     while (i < debtors.length && j < creditors.length) {
+      if (++safety > 10000) break;
       const pay = Math.min(debtors[i].amount, creditors[j].amount);
-      if (pay > 0) {
-        transfers.push({
-          from: debtors[i].name,
-          to: creditors[j].name,
-          amount: pay / 100 // обратно в основные единицы
-        });
-      }
+      if (!isFinite(pay) || pay <= 0) break; // дополнительная защита
+      transfers.push({
+        from: debtors[i].name,
+        to: creditors[j].name,
+        amount: pay / 100 // обратно в основные единицы
+      });
       debtors[i].amount -= pay;
       creditors[j].amount -= pay;
       if (debtors[i].amount === 0) i++;
