@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="description" content="Калькулятор разделения счёта между друзьями — кто кому сколько должен">
+<title>Split the Bill — кто кому должен</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f172a;
+    --bg-elev: #1e293b;
+    --bg-elev-2: #334155;
+    --border: #334155;
+    --text: #f1f5f9;
+    --text-dim: #94a3b8;
+    --accent: #6366f1;
+    --accent-hover: #818cf8;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --radius: 12px;
+    --shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f8fafc;
+      --bg-elev: #ffffff;
+      --bg-elev-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-dim: #64748b;
+      --shadow: 0 4px 16px rgba(0,0,0,0.08);
+    }
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  body {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  header {
+    text-align: center;
+    padding: 24px 0 16px;
+  }
+
+  h1 {
+    font-size: clamp(1.5rem, 5vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 0.95rem;
+    margin-top: 6px;
+  }
+
+  .card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .card h2 {
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .person-row {
+    display: grid;
+    grid-template-columns: 1fr 130px 40px;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+
+  @media (max-width: 420px) {
+    .person-row {
+      grid-template-columns: 1fr 110px 40px;
+      gap: 6px;
+    }
+  }
+
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--bg-elev-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 16px; /* 16px чтобы iOS не зумил при фокусе */
+    font-family: inherit;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input[type="number"] {
+    text-align: right;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 500;
+    transition: transform 0.05s, background 0.15s, opacity 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-icon {
+    width: 40px;
+    height: 44px;
+    background: var(--bg-elev-2);
+    color: var(--danger);
+    border-radius: 8px;
+    font-size: 1.3rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-icon:hover { background: var(--danger); color: white; }
+
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: white;
+    border-radius: 8px;
+    font-weight: 600;
+    margin-top: 8px;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-top: 8px;
+  }
+  .btn-secondary:hover { background: var(--bg-elev-2); }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .summary-item {
+    background: var(--bg-elev-2);
+    padding: 12px 8px;
+    border-radius: 8px;
+    text-align: center;
+  }
+  .summary-item .label {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .summary-item .value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-top: 4px;
+    word-break: break-word;
+  }
+
+  .balance-row, .transfer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    background: var(--bg-elev-2);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .balance-name, .transfer-text {
+    font-weight: 500;
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  .balance-amount {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .balance-amount.positive { color: var(--success); }
+  .balance-amount.negative { color: var(--danger); }
+  .balance-amount.zero { color: var(--text-dim); }
+
+  .transfer-row {
+    background: linear-gradient(135deg, rgba(99,102,241,0.1) 0%, rgba(99,102,241,0.05) 100%);
+    border: 1px solid rgba(99,102,241,0.2);
+  }
+
+  .transfer-arrow {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .transfer-amount {
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--text-dim);
+    padding: 24px 16px;
+    font-size: 0.95rem;
+  }
+
+  .error {
+    color: var(--danger);
+    background: rgba(239, 68, 68, 0.1);
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-top: 8px;
+    font-size: 0.9rem;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    padding: 16px 0 24px;
+  }
+
+  .share-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  @media (max-width: 420px) {
+    .share-row { grid-template-columns: 1fr; }
+  }
+
+  .btn-share {
+    padding: 12px;
+    background: var(--bg-elev-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-share:hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--text);
+    color: var(--bg);
+    padding: 12px 20px;
+    border-radius: 24px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    opacity: 0;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+    z-index: 1000;
+    max-width: calc(100% - 32px);
+    text-align: center;
+    pointer-events: none;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .banner {
+    background: linear-gradient(135deg, rgba(99,102,241,0.15) 0%, rgba(99,102,241,0.05) 100%);
+    border: 1px solid rgba(99,102,241,0.3);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .currency-select {
+    background: var(--bg-elev-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    margin-left: auto;
+  }
+
+  .header-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .header-row h2 { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>💸 Split the Bill</h1>
+    <p class="subtitle">Кто кому сколько должен — без головной боли</p>
+  </header>
+
+  <section class="card">
+    <div id="sharedBanner" class="banner" hidden>
+      <span>🔗</span>
+      <span>Расчёт загружен из ссылки. Можете изменить и пересчитать.</span>
+    </div>
+    <div class="header-row">
+      <h2>Участники</h2>
+      <select id="currency" class="currency-select" aria-label="Валюта">
+        <option value="₽">₽ RUB</option>
+        <option value="$">$ USD</option>
+        <option value="€">€ EUR</option>
+        <option value="¥">¥ CNY</option>
+        <option value="₸">₸ KZT</option>
+      </select>
+    </div>
+    <div id="people"></div>
+    <button id="addBtn" class="btn-secondary" type="button">+ Добавить участника</button>
+    <div class="btn-row">
+      <button id="calcBtn" class="btn-primary" type="button">Рассчитать</button>
+      <button id="clearBtn" class="btn-secondary" type="button">Очистить</button>
+    </div>
+    <div id="error" class="error" hidden></div>
+  </section>
+
+  <section id="resultCard" class="card" hidden>
+    <h2>Результат</h2>
+    <div class="summary">
+      <div class="summary-item">
+        <div class="label">Всего</div>
+        <div class="value" id="sumTotal">—</div>
+      </div>
+      <div class="summary-item">
+        <div class="label">На человека</div>
+        <div class="value" id="sumAvg">—</div>
+      </div>
+      <div class="summary-item">
+        <div class="label">Людей</div>
+        <div class="value" id="sumCount">—</div>
+      </div>
+    </div>
+
+    <h2 style="margin-top:8px;">Баланс</h2>
+    <div id="balances"></div>
+
+    <h2 style="margin-top:16px;">Переводы</h2>
+    <div id="transfers"></div>
+
+    <div class="share-row">
+      <button id="shareLinkBtn" class="btn-share" type="button">
+        🔗 Скопировать ссылку
+      </button>
+      <button id="shareNativeBtn" class="btn-share" type="button" hidden>
+        📤 Поделиться
+      </button>
+    </div>
+  </section>
+
+  <footer>
+    Данные сохраняются только в вашем браузере
+  </footer>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'splitTheBill_v1';
+  const MAX_NAME = 50;
+  const MAX_AMOUNT = 1e12;
+  const MAX_PEOPLE = 100; // защита от слишком длинных URL и DoS через ссылку
+  const SHARE_VERSION = 1;
+
+  const peopleEl = document.getElementById('people');
+  const addBtn = document.getElementById('addBtn');
+  const calcBtn = document.getElementById('calcBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const errorEl = document.getElementById('error');
+  const resultCard = document.getElementById('resultCard');
+  const balancesEl = document.getElementById('balances');
+  const transfersEl = document.getElementById('transfers');
+  const sumTotal = document.getElementById('sumTotal');
+  const sumAvg = document.getElementById('sumAvg');
+  const sumCount = document.getElementById('sumCount');
+  const currencyEl = document.getElementById('currency');
+  const shareLinkBtn = document.getElementById('shareLinkBtn');
+  const shareNativeBtn = document.getElementById('shareNativeBtn');
+  const sharedBanner = document.getElementById('sharedBanner');
+  const toastEl = document.getElementById('toast');
+
+  let rowSeq = 0;
+
+  // Безопасное создание элементов через DOM API (без innerHTML с пользовательскими данными)
+  function createPersonRow(name = '', amount = '') {
+    const id = ++rowSeq;
+    const row = document.createElement('div');
+    row.className = 'person-row';
+    row.dataset.id = id;
+
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.placeholder = 'Имя';
+    nameInput.maxLength = MAX_NAME;
+    nameInput.autocomplete = 'off';
+    nameInput.value = name;
+    nameInput.setAttribute('aria-label', 'Имя участника');
+
+    const amountInput = document.createElement('input');
+    amountInput.type = 'number';
+    amountInput.placeholder = '0';
+    amountInput.min = '0';
+    amountInput.step = '0.01';
+    amountInput.inputMode = 'decimal';
+    amountInput.value = amount;
+    amountInput.setAttribute('aria-label', 'Сумма');
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'btn-icon';
+    removeBtn.textContent = '×';
+    removeBtn.setAttribute('aria-label', 'Удалить участника');
+    removeBtn.addEventListener('click', () => {
+      row.remove();
+      saveState();
+      // Гарантируем минимум 2 строки
+      if (peopleEl.children.length < 2) addPerson();
+    });
+
+    nameInput.addEventListener('input', saveState);
+    amountInput.addEventListener('input', saveState);
+    // Enter на сумме = добавить нового участника
+    amountInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addPerson(true);
+      }
+    });
+
+    row.appendChild(nameInput);
+    row.appendChild(amountInput);
+    row.appendChild(removeBtn);
+    return row;
+  }
+
+  function addPerson(focus = false) {
+    if (peopleEl.children.length >= MAX_PEOPLE) {
+      showError(`Максимум ${MAX_PEOPLE} участников.`);
+      return;
+    }
+    const row = createPersonRow();
+    peopleEl.appendChild(row);
+    if (focus) row.querySelector('input[type="text"]').focus();
+    saveState();
+  }
+
+  function readPeople() {
+    const result = [];
+    for (const row of peopleEl.children) {
+      const name = row.children[0].value.trim();
+      const rawAmount = row.children[1].value.trim();
+      const amount = rawAmount === '' ? 0 : Number(rawAmount);
+      result.push({ name, amount, rawAmount });
+    }
+    return result;
+  }
+
+  function showError(msg) {
+    if (msg) {
+      errorEl.textContent = msg;
+      errorEl.hidden = false;
+    } else {
+      errorEl.hidden = true;
+      errorEl.textContent = '';
+    }
+  }
+
+  function formatMoney(value) {
+    const cur = currencyEl.value;
+    // Округление до копеек, аккуратное форматирование
+    const rounded = Math.round(value * 100) / 100;
+    const str = rounded.toLocaleString('ru-RU', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+    return `${str} ${cur}`;
+  }
+
+  // Жадный алгоритм минимизации переводов
+  // O(n log n) на сортировку, O(n) на проход — итого не более n-1 транзакций
+  function settle(people) {
+    const total = people.reduce((s, p) => s + p.amount, 0);
+    const avg = total / people.length;
+
+    // Балансы в копейках чтобы избежать накопления ошибок float
+    const balances = people.map(p => ({
+      name: p.name,
+      balance: Math.round((p.amount - avg) * 100) // копейки
+    }));
+
+    // Корректируем суммарную ошибку округления (раскидываем 1 коп на крайних)
+    const sumErr = balances.reduce((s, b) => s + b.balance, 0);
+    if (sumErr !== 0) {
+      // Раскидываем по 1 копейке начиная с самых больших по модулю
+      const sorted = [...balances].sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
+      const sign = sumErr > 0 ? -1 : 1;
+      let remaining = Math.abs(sumErr);
+      for (let i = 0; i < sorted.length && remaining > 0; i++) {
+        sorted[i].balance += sign;
+        remaining--;
+      }
+    }
+
+    // Разделяем на должников и кредиторов
+    const debtors = balances.filter(b => b.balance < 0)
+      .map(b => ({ name: b.name, amount: -b.balance }))
+      .sort((a, b) => b.amount - a.amount);
+    const creditors = balances.filter(b => b.balance > 0)
+      .map(b => ({ name: b.name, amount: b.amount }))
+      .sort((a, b) => b.amount - a.amount);
+
+    const transfers = [];
+    let i = 0, j = 0;
+    while (i < debtors.length && j < creditors.length) {
+      const pay = Math.min(debtors[i].amount, creditors[j].amount);
+      if (pay > 0) {
+        transfers.push({
+          from: debtors[i].name,
+          to: creditors[j].name,
+          amount: pay / 100 // обратно в основные единицы
+        });
+      }
+      debtors[i].amount -= pay;
+      creditors[j].amount -= pay;
+      if (debtors[i].amount === 0) i++;
+      if (creditors[j].amount === 0) j++;
+    }
+
+    return {
+      total,
+      avg,
+      balances: balances.map(b => ({ name: b.name, balance: b.balance / 100 })),
+      transfers
+    };
+  }
+
+  function calculate() {
+    showError(null);
+    const people = readPeople();
+
+    // Валидация
+    if (people.length < 2) {
+      showError('Нужно минимум 2 участника.');
+      return;
+    }
+
+    const filtered = [];
+    const seenNames = new Set();
+    for (const p of people) {
+      if (!p.name) {
+        showError('У каждого участника должно быть имя.');
+        return;
+      }
+      if (p.rawAmount !== '' && (!isFinite(p.amount) || p.amount < 0)) {
+        showError(`Некорректная сумма у "${p.name}".`);
+        return;
+      }
+      if (p.amount > MAX_AMOUNT) {
+        showError(`Слишком большая сумма у "${p.name}".`);
+        return;
+      }
+      const key = p.name.toLowerCase();
+      if (seenNames.has(key)) {
+        showError(`Имя "${p.name}" повторяется. Сделайте имена уникальными.`);
+        return;
+      }
+      seenNames.add(key);
+      filtered.push({ name: p.name, amount: p.amount });
+    }
+
+    const total = filtered.reduce((s, p) => s + p.amount, 0);
+    if (total <= 0) {
+      showError('Хотя бы кто-то должен был заплатить.');
+      return;
+    }
+
+    const result = settle(filtered);
+    renderResult(result);
+  }
+
+  function renderResult(result) {
+    sumTotal.textContent = formatMoney(result.total);
+    sumAvg.textContent = formatMoney(result.avg);
+    sumCount.textContent = String(result.balances.length);
+
+    // Балансы — через textContent, без innerHTML
+    balancesEl.replaceChildren();
+    const balancesSorted = [...result.balances].sort((a, b) => b.balance - a.balance);
+    for (const b of balancesSorted) {
+      const row = document.createElement('div');
+      row.className = 'balance-row';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'balance-name';
+      nameSpan.textContent = b.name;
+
+      const amtSpan = document.createElement('span');
+      amtSpan.className = 'balance-amount ' + (b.balance > 0.005 ? 'positive' : b.balance < -0.005 ? 'negative' : 'zero');
+      const sign = b.balance > 0.005 ? '+' : '';
+      amtSpan.textContent = sign + formatMoney(b.balance);
+
+      row.appendChild(nameSpan);
+      row.appendChild(amtSpan);
+      balancesEl.appendChild(row);
+    }
+
+    // Переводы
+    transfersEl.replaceChildren();
+    if (result.transfers.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.textContent = '🎉 Все в расчёте — никто никому ничего не должен!';
+      transfersEl.appendChild(empty);
+    } else {
+      for (const t of result.transfers) {
+        const row = document.createElement('div');
+        row.className = 'transfer-row';
+
+        const text = document.createElement('span');
+        text.className = 'transfer-text';
+
+        const from = document.createElement('strong');
+        from.textContent = t.from;
+        const arrow = document.createElement('span');
+        arrow.className = 'transfer-arrow';
+        arrow.textContent = ' → ';
+        const to = document.createElement('strong');
+        to.textContent = t.to;
+
+        text.appendChild(from);
+        text.appendChild(arrow);
+        text.appendChild(to);
+
+        const amt = document.createElement('span');
+        amt.className = 'transfer-amount';
+        amt.textContent = formatMoney(t.amount);
+
+        row.appendChild(text);
+        row.appendChild(amt);
+        transfersEl.appendChild(row);
+      }
+    }
+
+    resultCard.hidden = false;
+    resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // localStorage с защитой от ошибок (приватный режим, переполнение, повреждённый JSON)
+  function saveState() {
+    try {
+      const data = {
+        people: readPeople().map(p => ({ name: p.name, amount: p.rawAmount })),
+        currency: currencyEl.value
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {
+      // Игнорируем — приложение работает и без сохранения
+    }
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.people)) return null;
+      return data;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function clearAll() {
+    if (!confirm('Удалить всех участников?')) return;
+    peopleEl.replaceChildren();
+    addPerson();
+    addPerson();
+    resultCard.hidden = true;
+    showError(null);
+    sharedBanner.hidden = true;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  }
+
+  // ===== Шеринг через URL hash =====
+  // Используем hash (#), а не query string (?):
+  // 1) Hash не отправляется на сервер — имена/суммы не попадут в логи GitHub Pages
+  // 2) Не вызывает перезагрузку страницы при изменении
+
+  // base64url: безопасная для URL версия base64 (без +, /, =)
+  function toBase64Url(str) {
+    // unescape(encodeURIComponent(...)) — корректная работа с UTF-8 (кириллица)
+    const b64 = btoa(unescape(encodeURIComponent(str)));
+    return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function fromBase64Url(b64url) {
+    let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+    // Восстанавливаем padding
+    while (b64.length % 4) b64 += '=';
+    return decodeURIComponent(escape(atob(b64)));
+  }
+
+  function encodeShareData(people, currency) {
+    // Компактный формат: только нужные поля, короткие ключи
+    const payload = {
+      v: SHARE_VERSION,
+      c: currency,
+      p: people.map(p => [p.name, p.amount])
+    };
+    return toBase64Url(JSON.stringify(payload));
+  }
+
+  function decodeShareData(encoded) {
+    let raw;
+    try {
+      raw = fromBase64Url(encoded);
+    } catch (e) {
+      return null;
+    }
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+
+    // Жёсткая валидация структуры — не доверяем содержимому ссылки
+    if (!data || typeof data !== 'object') return null;
+    if (data.v !== SHARE_VERSION) return null;
+    if (!Array.isArray(data.p)) return null;
+    if (data.p.length < 2 || data.p.length > MAX_PEOPLE) return null;
+
+    const currency = typeof data.c === 'string' ? data.c : '₽';
+    const people = [];
+    for (const item of data.p) {
+      if (!Array.isArray(item) || item.length !== 2) return null;
+      const name = typeof item[0] === 'string' ? item[0].slice(0, MAX_NAME) : '';
+      // Строгая проверка типа: только число (не null, не строка, не undefined)
+      if (typeof item[1] !== 'number') return null;
+      const amount = item[1];
+      if (!name.trim()) return null;
+      if (!isFinite(amount) || amount < 0 || amount > MAX_AMOUNT) return null;
+      people.push({ name: name.trim(), amount });
+    }
+    return { people, currency };
+  }
+
+  function buildShareUrl() {
+    const people = readPeople()
+      .filter(p => p.name)
+      .map(p => ({ name: p.name, amount: p.amount }));
+    const encoded = encodeShareData(people, currencyEl.value);
+    // Hash-fragment, относительно текущего URL (без query и без старого hash)
+    const base = location.origin + location.pathname;
+    return base + '#d=' + encoded;
+  }
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => {
+      toastEl.classList.remove('show');
+    }, 2200);
+  }
+
+  async function copyToClipboard(text) {
+    // Современный API
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {
+        // продолжим к fallback
+      }
+    }
+    // Fallback для старых браузеров и небезопасных контекстов (file://)
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function handleShareLink() {
+    const url = buildShareUrl();
+    // Защита: если URL получился слишком длинным — предупредим
+    if (url.length > 8000) {
+      showError('Слишком много участников для одной ссылки. Попробуйте сократить список.');
+      return;
+    }
+    const ok = await copyToClipboard(url);
+    if (ok) {
+      showToast('Ссылка скопирована');
+    } else {
+      // Последний fallback: показываем prompt чтобы можно было вручную скопировать
+      prompt('Скопируйте ссылку вручную:', url);
+    }
+  }
+
+  async function handleShareNative() {
+    const url = buildShareUrl();
+    if (url.length > 8000) {
+      showError('Слишком много участников для одной ссылки.');
+      return;
+    }
+    try {
+      await navigator.share({
+        title: 'Split the Bill — расчёт',
+        text: 'Кто кому сколько должен:',
+        url: url
+      });
+    } catch (e) {
+      // Пользователь отменил — это не ошибка, молчим
+      if (e && e.name !== 'AbortError') {
+        // Если share не сработал — хотя бы скопируем
+        handleShareLink();
+      }
+    }
+  }
+
+  function tryLoadFromHash() {
+    const hash = location.hash;
+    if (!hash || !hash.startsWith('#d=')) return false;
+    const encoded = hash.slice(3);
+    const data = decodeShareData(encoded);
+    if (!data) {
+      // Битая ссылка — чистим hash, но не показываем агрессивную ошибку
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      return false;
+    }
+
+    // Загружаем участников
+    peopleEl.replaceChildren();
+    for (const p of data.people) {
+      peopleEl.appendChild(createPersonRow(
+        p.name,
+        // Не показываем 0 если в исходных данных был 0 — но всё-таки показываем
+        String(p.amount)
+      ));
+    }
+    if ([...currencyEl.options].some(o => o.value === data.currency)) {
+      currencyEl.value = data.currency;
+    }
+
+    sharedBanner.hidden = false;
+
+    // Очищаем hash чтобы при копировании текущей страницы не таскался старый расчёт,
+    // и чтобы hash не "залипал" если пользователь начнёт менять данные
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+
+    return true;
+  }
+  // ===== Конец шеринга =====
+
+  // Инициализация
+  function init() {
+    // Приоритет: URL hash > localStorage > пустая форма
+    const loadedFromUrl = tryLoadFromHash();
+
+    if (!loadedFromUrl) {
+      const saved = loadState();
+      if (saved && saved.people.length >= 2) {
+        for (const p of saved.people) {
+          peopleEl.appendChild(createPersonRow(
+            (p.name || '').slice(0, MAX_NAME),
+            p.amount || ''
+          ));
+        }
+        if (saved.currency && [...currencyEl.options].some(o => o.value === saved.currency)) {
+          currencyEl.value = saved.currency;
+        }
+      } else {
+        addPerson();
+        addPerson();
+        addPerson();
+      }
+    }
+
+    addBtn.addEventListener('click', () => addPerson(true));
+    calcBtn.addEventListener('click', calculate);
+    clearBtn.addEventListener('click', clearAll);
+    currencyEl.addEventListener('change', saveState);
+    shareLinkBtn.addEventListener('click', handleShareLink);
+    shareNativeBtn.addEventListener('click', handleShareNative);
+
+    // Показываем нативную кнопку "Поделиться" только если API поддерживается
+    if (navigator.share) {
+      shareNativeBtn.hidden = false;
+    }
+
+    // Если данные пришли из ссылки — автоматически считаем
+    if (loadedFromUrl) {
+      // setTimeout чтобы DOM успел отрисоваться
+      setTimeout(calculate, 0);
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
